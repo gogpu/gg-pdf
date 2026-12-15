@@ -4,6 +4,8 @@ PDF export backend for [gg](https://github.com/gogpu/gg)'s recording system.
 
 Part of the [GoGPU](https://github.com/gogpu) ecosystem.
 
+**Requirements:** Go 1.27 or newer
+
 ## Installation
 
 ```bash

@@ -4,7 +4,7 @@ Thank you for your interest in contributing to **gg-pdf** — the PDF export bac
 
 ## Requirements
 
-- **Go 1.25+** (required for modern features)
+- **Go** — a toolchain at or above the minimum in `go.mod` (see the README)
 - **golangci-lint** for code quality checks
 - **git** with conventional commits knowledge
 

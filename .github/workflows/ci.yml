@@ -2,13 +2,18 @@ name: CI
 
 # CI Strategy:
 # - Tests run on Linux, macOS, and Windows (cross-platform)
-# - Go 1.25+ required (matches go.mod requirement)
+# - Go version: build and tool legs read go-version-file: go.mod; the test suite runs on the
+#   stable alias plus test-minimum on the go.mod floor; GOTOOLCHAIN: local everywhere
 # - Pure Go: minimal external dependencies (gg, gxpdf)
 #
 # Branch Strategy (GitHub Flow):
 # - main branch: Production-ready code
 # - Feature branches: Tested via pull_request trigger
-# - Pull requests: Must pass all checks before merge
+# - Pull requests: Must pass all checks before merge ("Required checks" below)
+
+env:
+  # Never download a newer Go behind our back: the job must run the Go it asked for.
+  GOTOOLCHAIN: local
 
 on:
   push:
@@ -26,7 +31,6 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version: ['1.25']
 
     steps:
     - name: Checkout code
@@ -35,7 +39,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: ${{ matrix.go-version }}
+        go-version-file: go.mod
         cache: true
 
     - name: Download dependencies
@@ -54,7 +58,9 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version: ['1.25']
+        # The stable alias follows the newest Go release (the window);
+        # test-minimum below tests the floor from go.mod.
+        go-version: [stable]
 
     steps:
     - name: Checkout code
@@ -86,6 +92,30 @@ jobs:
         flags: unittests
         name: codecov-gg-pdf
 
+  # The go.mod `go` line is the promise to every importer, and this machine never
+  # tests it (it builds with a newer toolchain). This job tests exactly that line.
+  test-minimum:
+    name: Test - ubuntu-latest - Go minimum
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        # The go line from go.mod itself; never a hardcoded number in the workflow.
+        go-version-file: go.mod
+        cache: true
+
+    - name: Download dependencies
+      run: go mod download
+
+    - name: Run tests
+      shell: bash
+      run: go test -count=1 ./...
+
   # Linting
   lint:
     name: Lint
@@ -98,7 +128,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     - name: Run golangci-lint
@@ -119,7 +149,8 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.25'
+        # stable, never the go.mod minimum: gofmt's output changes between Go releases.
+        go-version: stable
         cache: true
 
     - name: Check formatting
@@ -146,7 +177,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     - name: Install go-mod-outdated
@@ -190,3 +221,40 @@ jobs:
 
         [ $WARNINGS -gt 0 ] && echo "::warning::$WARNINGS ecosystem dep(s) outdated"
         exit 0
+
+  # go.mod's `go` line and the README's one requirements line must agree (shared action):
+  # exactly one `**Requirements:** Go <V> or newer` line, no other Go-version claim and
+  # no static Go-version badge. Fails closed.
+  readme-parity:
+    name: README parity
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - uses: ./.github/actions/check-go-version-statement
+
+  # The one check the main-protection ruleset requires. Every job that must
+  # pass goes into needs, so adding a job or a matrix entry never touches the
+  # ruleset. if: always() and the explicit result check are both needed: a job
+  # skipped because a job it needs failed or was cancelled counts as passed
+  # for a required check, so without them a red PR could go green.
+  required:
+    name: Required checks
+    if: always()
+    needs: [build, test, test-minimum, readme-parity, lint, formatting, deps]
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Every required job succeeded
+      env:
+        RESULTS: ${{ join(needs.*.result, ' ') }}
+      run: |
+        echo "results: $RESULTS"
+        for r in $RESULTS; do
+          if [ "$r" != success ]; then
+            echo "::error::a required job ended with: $r"
+            exit 1
+          fi
+        done
