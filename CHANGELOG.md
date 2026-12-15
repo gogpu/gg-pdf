@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **deps:** gg v0.52.5 → v0.52.10; gpucontext v0.32.2, gputypes v0.9.3
+- Requires Go 1.27 or newer (was Go 1.25).
+- CI: test suite on the stable Go release plus `test-minimum` on the go.mod floor, `GOTOOLCHAIN: local`, and a README/go.mod Go-version parity check behind a single "Required checks" gate.
+
 ## [0.2.1] - 2026-08-26
 
 ### Changed

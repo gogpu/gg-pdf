@@ -1,15 +1,15 @@
 module github.com/gogpu/gg-pdf
 
-go 1.25.0
+go 1.27.0
 
 require (
 	github.com/coregx/gxpdf v0.4.0
-	github.com/gogpu/gg v0.52.5
+	github.com/gogpu/gg v0.52.10
 )
 
 require (
-	github.com/gogpu/gpucontext v0.28.0 // indirect
-	github.com/gogpu/gputypes v0.5.2 // indirect
-	golang.org/x/image v0.44.0 // indirect
-	golang.org/x/text v0.40.0 // indirect
+	github.com/gogpu/gpucontext v0.32.2 // indirect
+	github.com/gogpu/gputypes v0.9.3 // indirect
+	golang.org/x/image v0.45.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
 )
